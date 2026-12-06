@@ -33,7 +33,7 @@ jobs:
     #   `exec: "node": executable file not found`.
     #   This job only uses git and bash, so the lighter image is enough.
     container:
-      image: hub.nolumia.com:5000/builder/ci-python311@sha256:15e960bd3ccd636c0b3838bc6182eb0b3cb50f9f21f5f62dcbd498639aa8b5ee
+      image: hub.nolumia.com:5000/builder/ci-python311@sha256:3403922bbe331da6c79a9a1ecbef63d00f1522d52a0069a41a9d1da7b47acf33
     # ⚠ The default is 6 hours. A hung job would eat the runner, so set a ceiling.
     timeout-minutes: 20
     steps:
