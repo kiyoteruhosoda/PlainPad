@@ -33,7 +33,7 @@ jobs:
     # ⚠ The cache is a named volume, not `actions/cache` (the runner's
     #   `valid_volumes` allows `flutter-pub-cache`).
     container:
-      image: hub.nolumia.com:5000/builder/ci-flutter@sha256:8b622a5ee51cc64b94d5164f9e82cb2275df3a7a07fc822c77708be9cfcc76fe
+      image: hub.nolumia.com:5000/builder/ci-flutter@sha256:149fc9cbc1e6fa90b14748f5310987c9ffe4daa908e11dd33ea8963d72b40450
       options: >-
         -v flutter-pub-cache:/cache/pub
     env:
@@ -79,7 +79,7 @@ jobs:
     runs-on: [self-hosted, nolumialab]
     timeout-minutes: 40
     container:
-      image: hub.nolumia.com:5000/builder/ci-flutter@sha256:8b622a5ee51cc64b94d5164f9e82cb2275df3a7a07fc822c77708be9cfcc76fe
+      image: hub.nolumia.com:5000/builder/ci-flutter@sha256:149fc9cbc1e6fa90b14748f5310987c9ffe4daa908e11dd33ea8963d72b40450
       options: >-
         -v flutter-pub-cache:/cache/pub
         -v flutter-gradle-cache-plainpad-ci:/cache/gradle
@@ -126,7 +126,7 @@ jobs:
     runs-on: [self-hosted, nolumialab]
     # Uses only git, bash and python3, so the light image is enough (node is needed by checkout).
     container:
-      image: hub.nolumia.com:5000/builder/ci-python311@sha256:15e960bd3ccd636c0b3838bc6182eb0b3cb50f9f21f5f62dcbd498639aa8b5ee
+      image: hub.nolumia.com:5000/builder/ci-python311@sha256:3403922bbe331da6c79a9a1ecbef63d00f1522d52a0069a41a9d1da7b47acf33
     timeout-minutes: 20
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
