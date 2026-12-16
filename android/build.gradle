@@ -15,6 +15,24 @@ subprojects {
     layout.buildDirectory.set(
         rootProject.layout.buildDirectory.dir(project.name)
     )
+    // Some plugins pin an older compileSdk than the app's: Firebase (firebase_core,
+    // firebase_messaging) pins 34 and jni / jni_flutter pin 35, even in their newest
+    // releases. AGP then downloads that SDK platform on every CI and release build,
+    // since the builder images carry only the app's, and a broken download fails the
+    // build (2026-12-16, flutterbase #44). Compile such plugins against the app's
+    // compileSdk instead; one never pinned higher is left as it is. Registered before
+    // evaluationDependsOn(":app") so it runs ahead of AGP's own afterEvaluate, while
+    // the DSL can still change; by then :app has been evaluated and can be read.
+    afterEvaluate {
+        if (project.name != "app" && plugins.hasPlugin("com.android.library")) {
+            def android = project.extensions.getByName("android")
+            def appSdk = rootProject.project(":app").extensions.getByName("android").compileSdk
+            if (appSdk != null && (android.compileSdk == null || android.compileSdk < appSdk)) {
+                logger.lifecycle("compileSdk ${android.compileSdk} -> ${appSdk} for ${project.name}")
+                android.compileSdk = appSdk
+            }
+        }
+    }
     project.evaluationDependsOn(":app")
 }
 
