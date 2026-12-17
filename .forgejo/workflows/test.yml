@@ -33,7 +33,7 @@ jobs:
     # ⚠ The cache is a named volume, not `actions/cache` (the runner's
     #   `valid_volumes` allows `flutter-pub-cache`).
     container:
-      image: hub.nolumia.com:5000/builder/ci-flutter@sha256:7a1fa243f1cb1ab5a374c47a4a06d046b58aab5376e098da6581a4942e626bcf
+      image: hub.nolumia.com:5000/builder/ci-flutter@sha256:34e3c5de4378edafd66a9c85b35d78342de9a13d721f2560f7c847993083ab34
       options: >-
         -v flutter-pub-cache:/cache/pub
     env:
@@ -79,7 +79,7 @@ jobs:
     runs-on: [self-hosted, nolumialab]
     timeout-minutes: 40
     container:
-      image: hub.nolumia.com:5000/builder/ci-flutter@sha256:7a1fa243f1cb1ab5a374c47a4a06d046b58aab5376e098da6581a4942e626bcf
+      image: hub.nolumia.com:5000/builder/ci-flutter@sha256:34e3c5de4378edafd66a9c85b35d78342de9a13d721f2560f7c847993083ab34
       options: >-
         -v flutter-pub-cache:/cache/pub
         -v flutter-gradle-cache-plainpad-ci:/cache/gradle
