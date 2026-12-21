@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -15,9 +16,13 @@ import 'package:plainpad/shared/logging/app_logger.dart';
 /// await sl<AppLogger>().init();
 /// ```
 final class PersistentAppLogger implements AppLogger {
-  PersistentAppLogger([
-    this._logFiles = const MethodChannel('nolumia/log_files'),
-  ]) {
+  PersistentAppLogger({
+    MethodChannel logFiles = const MethodChannel('nolumia/log_files'),
+    @visibleForTesting Future<Directory> Function()? baseDirectory,
+    @visibleForTesting int? rotateAtBytes,
+  }) : _logFiles = logFiles,
+       _baseDirectory = baseDirectory ?? getApplicationDocumentsDirectory,
+       _rotateAtBytes = rotateAtBytes ?? maxFileSizeBytes {
     _logger = Logger(
       filter: _PassThroughFilter(),
       printer: _PlainPrinter(),
@@ -32,9 +37,17 @@ final class PersistentAppLogger implements AppLogger {
 
   late final Logger _logger;
   final MethodChannel _logFiles;
+  final Future<Directory> Function() _baseDirectory;
+  final int _rotateAtBytes;
   final List<LogEntry> _buffer = [];
   IOSink? _fileSink;
-  File? _currentFile;
+
+  /// Bytes handed to [_fileSink] for the current file. Counted in memory
+  /// because the sink opens the file lazily: asking the file system for the
+  /// length right after the first write can race the open and throw
+  /// PathNotFoundException as an unhandled async error.
+  int _currentFileBytes = 0;
+  bool _rotating = false;
   LogLevel _minLevel = LogLevel.debug;
 
   // ── Initialisation ────────────────────────────────────────────────────
@@ -190,23 +203,36 @@ final class PersistentAppLogger implements AppLogger {
   }
 
   void _writeToFile(LogEntry entry) {
-    if (_fileSink == null) return;
+    final sink = _fileSink;
+    if (sink == null) return;
     try {
-      _fileSink!.writeln(entry.toLogLine());
-      _currentFile?.length().then((size) {
-        if (size >= maxFileSizeBytes) _openNewLogFile();
-      });
+      final bytes = utf8.encode('${entry.toLogLine()}\n');
+      sink.add(bytes);
+      _currentFileBytes += bytes.length;
     } catch (_) {
-      // Swallow file write errors — console logging continues.
+      // Swallow file write errors; console logging continues.
+      return;
+    }
+    if (_currentFileBytes >= _rotateAtBytes && !_rotating) {
+      _rotating = true;
+      _openNewLogFile()
+          .catchError((Object e) {
+            debugPrint('[PersistentAppLogger] Could not rotate log file: $e');
+          })
+          .whenComplete(() => _rotating = false);
     }
   }
 
   Future<void> _openNewLogFile() async {
+    // A write that lands while the old sink is closing throws a StateError,
+    // which _writeToFile swallows.
     await _fileSink?.close();
     _fileSink = null;
     final dir = await _logsDirectory();
-    _currentFile = File('${dir.path}/app_${_fileTimestamp()}.log');
-    _fileSink = _currentFile!.openWrite(mode: FileMode.append);
+    final file = File('${dir.path}/app_${_fileTimestamp()}.log');
+    // Append mode: a file opened within the same second already exists.
+    _currentFileBytes = file.existsSync() ? file.lengthSync() : 0;
+    _fileSink = file.openWrite(mode: FileMode.append);
     await _pruneOldFiles(dir);
   }
 
@@ -224,7 +250,7 @@ final class PersistentAppLogger implements AppLogger {
   }
 
   Future<Directory> _logsDirectory() async {
-    final base = await getApplicationDocumentsDirectory();
+    final base = await _baseDirectory();
     final dir = Directory('${base.path}/logs');
     if (!dir.existsSync()) dir.createSync(recursive: true);
     return dir;
